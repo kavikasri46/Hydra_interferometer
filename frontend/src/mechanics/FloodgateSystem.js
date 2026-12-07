@@ -10,6 +10,7 @@ export class FloodgateSystem {
       siltLevel: g.siltLevel ?? 0.6,
       animProgress: g.closed ? 1 : 0
     }));
+    this.time = 0;
     this.applyToNetwork();
   }
 
@@ -37,6 +38,7 @@ export class FloodgateSystem {
   }
 
   update(dt) {
+    this.time += dt;
     for (const gate of this.gates) {
       const target = gate.closed ? 1 : 0;
       gate.animProgress += (target - gate.animProgress) * Math.min(1, dt * 8);
@@ -60,20 +62,33 @@ export class FloodgateSystem {
       ctx.translate(mx, my);
       ctx.rotate(angle);
 
+      const accent = gate.closed ? GameConfig.COLORS.DANGER_CRIMSON : GameConfig.COLORS.BUDGET_AMBER;
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = gate.closed ? 18 : 12;
+
       // Gate housing
-      ctx.fillStyle = '#3a2d28';
-      ctx.strokeStyle = gate.closed ? GameConfig.COLORS.DANGER_CRIMSON : GameConfig.COLORS.BUDGET_AMBER;
-      ctx.lineWidth = 2;
+      ctx.fillStyle = gate.closed ? 'rgba(65, 16, 36, 0.9)' : 'rgba(42, 34, 24, 0.85)';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
 
-      const gateWidth = 10 + gate.animProgress * 16;
-      ctx.fillRect(-6, -gateWidth / 2, 12, gateWidth);
-      ctx.strokeRect(-6, -gateWidth / 2, 12, gateWidth);
+      const gateWidth = 12 + gate.animProgress * 18;
+      ctx.fillRect(-7, -gateWidth / 2, 14, gateWidth);
+      ctx.strokeRect(-7, -gateWidth / 2, 14, gateWidth);
 
-      // Silt warning indicator
+      // Glowing energy core / lock bar
       if (gate.closed) {
-        ctx.fillStyle = GameConfig.COLORS.DANGER_CRIMSON;
+        const pulse = 0.7 + 0.3 * Math.sin(this.time * 7);
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = GameConfig.COLORS.DANGER_CRIMSON;
+        ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = GameConfig.COLORS.BUDGET_AMBER;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
