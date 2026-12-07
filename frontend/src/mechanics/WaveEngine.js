@@ -40,15 +40,15 @@ export class WaveEngine {
     ctx.save();
     for (const wave of this.waves) {
       if (!wave.path || wave.path.length < 2) continue;
-      const baseColor = wave.isSplit ? GameConfig.COLORS.INTERFEROMETER_VIOLET : GameConfig.COLORS.WAVE_CYAN;
+      const baseColor = wave.isSplit
+        ? GameConfig.COLORS.INTERFEROMETER_VIOLET
+        : GameConfig.COLORS.WAVE_CYAN;
+      const accentColor = wave.isSplit
+        ? GameConfig.COLORS.NEON_MAGENTA
+        : GameConfig.COLORS.CANCEL_AQUA;
 
-      ctx.strokeStyle = baseColor;
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = baseColor;
-      ctx.shadowBlur = 10;
-
+      const points = [];
       let totalDist = 0;
-      ctx.beginPath();
       for (let i = 0; i < wave.path.length - 1; i++) {
         const p0 = wave.path[i];
         const p1 = wave.path[i + 1];
@@ -59,25 +59,53 @@ export class WaveEngine {
 
         const nx = -dy / segLen;
         const ny = dx / segLen;
-        const steps = Math.max(8, Math.floor(segLen / 6));
+        const steps = Math.max(10, Math.floor(segLen / 5));
 
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const x = p0.x + dx * t;
           const y = p0.y + dy * t;
           const dist = totalDist + segLen * t;
-          const disp = wave.evaluate(dist, this.time) * 8;
-          const wx = x + nx * disp;
-          const wy = y + ny * disp;
-
-          if (i === 0 && s === 0) {
-            ctx.moveTo(wx, wy);
-          } else {
-            ctx.lineTo(wx, wy);
-          }
+          const disp = wave.evaluate(dist, this.time) * 8.5;
+          points.push({ x: x + nx * disp, y: y + ny * disp });
         }
         totalDist += segLen;
       }
+
+      if (points.length < 2) continue;
+
+      const tracePath = () => {
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
+        }
+      };
+
+      // Pass 1: Wide outer neon bloom
+      ctx.strokeStyle = accentColor;
+      ctx.shadowColor = baseColor;
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 5.5;
+      ctx.globalAlpha = 0.28;
+      tracePath();
+      ctx.stroke();
+
+      // Pass 2: Main vibrant wave beam
+      ctx.strokeStyle = baseColor;
+      ctx.shadowColor = baseColor;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.8;
+      ctx.globalAlpha = 0.92;
+      tracePath();
+      ctx.stroke();
+
+      // Pass 3: Luminous white-hot inner filament
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowBlur = 4;
+      ctx.lineWidth = 1.0;
+      ctx.globalAlpha = 0.78;
+      tracePath();
       ctx.stroke();
     }
     ctx.restore();
