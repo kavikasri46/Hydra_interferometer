@@ -82,9 +82,10 @@ export class CanalNetwork {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Traveling glowing energy beads along canal
+        // Traveling glowing energy beads & directional flow chevron along canal
         const dx = b.x - a.x;
         const dy = b.y - a.y;
+        const angle = Math.atan2(dy, dx);
         for (let k = 0; k < 2; k++) {
           const t = ((this.time * 0.38 + k * 0.5) % 1);
           const px = a.x + dx * t;
@@ -96,6 +97,23 @@ export class CanalNetwork {
           ctx.arc(px, py, 2.3, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        // Subtle glowing direction chevron at canal midpoint
+        const mx = a.x + dx * 0.5;
+        const my = a.y + dy * 0.5;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.72)';
+        ctx.shadowColor = GameConfig.COLORS.WAVE_CYAN;
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-4, -5);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-4, 5);
+        ctx.stroke();
+        ctx.restore();
       } else {
         // Blocked hazard pulse line
         ctx.strokeStyle = 'rgba(255, 51, 102, 0.65)';
