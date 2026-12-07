@@ -19,10 +19,14 @@ const animation = new AnimationManager(particles);
 const audio = new AudioManager();
 const levelManager = new LevelManager();
 const scoreManager = new ScoreManager();
+const defaultApiUrl =
+  typeof window !== 'undefined' && window.location && window.location.protocol.startsWith('http')
+    ? '/api'
+    : '';
 const apiUrl =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
   (typeof window !== 'undefined' && window.__HYDRA_API_URL__) ||
-  '';
+  defaultApiUrl;
 const saveManager = new SaveManager(apiUrl);
 const menuScene = new MenuScene();
 
