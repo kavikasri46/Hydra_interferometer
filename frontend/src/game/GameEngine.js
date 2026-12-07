@@ -79,7 +79,10 @@ export class GameEngine {
   render(dt) {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.ctx.fillStyle = GameConfig.COLORS.DEEP_OCEAN;
+    const bgGrad = this.ctx.createRadialGradient(w * 0.5, h * 0.3, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    bgGrad.addColorStop(0, GameConfig.COLORS.ABYSSAL_INDIGO || '#081230');
+    bgGrad.addColorStop(1, GameConfig.COLORS.DEEP_OCEAN);
+    this.ctx.fillStyle = bgGrad;
     this.ctx.fillRect(0, 0, w, h);
 
     this.ctx.save();
