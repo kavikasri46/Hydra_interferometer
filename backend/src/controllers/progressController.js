@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { PlayerProgress } from '../models/PlayerProgress.js';
+import { isDatabaseConnected } from '../config/database.js';
+
+const memoryProgress = new Map();
 
 const progressSchema = z.object({
   playerId: z.string().min(1),
@@ -14,6 +17,20 @@ const progressSchema = z.object({
 export async function saveProgress(req, res, next) {
   try {
     const data = progressSchema.parse(req.body);
+    if (!isDatabaseConnected()) {
+      const existing = memoryProgress.get(data.playerId) || {
+        playerId: data.playerId,
+        unlockedLevels: [1],
+        completedLevels: [],
+        selectedDifficulty: 'medium',
+        totalScore: 0,
+        bestScores: {},
+        lastPlayedLevel: 1
+      };
+      const updated = { ...existing, ...data };
+      memoryProgress.set(data.playerId, updated);
+      return res.json({ success: true, progress: updated });
+    }
     const updated = await PlayerProgress.findOneAndUpdate(
       { playerId: data.playerId },
       { $set: data },
@@ -30,16 +47,20 @@ export async function saveProgress(req, res, next) {
 
 export async function getProgress(req, res, next) {
   try {
+    const defaults = {
+      playerId: req.params.playerId,
+      unlockedLevels: [1],
+      completedLevels: [],
+      selectedDifficulty: 'medium',
+      totalScore: 0,
+      lastPlayedLevel: 1
+    };
+    if (!isDatabaseConnected()) {
+      return res.json(memoryProgress.get(req.params.playerId) || defaults);
+    }
     const progress = await PlayerProgress.findOne({ playerId: req.params.playerId });
     if (!progress) {
-      return res.json({
-        playerId: req.params.playerId,
-        unlockedLevels: [1],
-        completedLevels: [],
-        selectedDifficulty: 'medium',
-        totalScore: 0,
-        lastPlayedLevel: 1
-      });
+      return res.json(defaults);
     }
     res.json(progress);
   } catch (err) {

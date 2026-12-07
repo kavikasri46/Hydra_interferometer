@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { LevelScore } from '../models/LevelScore.js';
+import { isDatabaseConnected } from '../config/database.js';
+
+const memoryScores = [];
 
 const scoreSchema = z.object({
   playerId: z.string().min(1),
@@ -16,6 +19,11 @@ const scoreSchema = z.object({
 export async function submitScore(req, res, next) {
   try {
     const data = scoreSchema.parse(req.body);
+    if (!isDatabaseConnected()) {
+      const created = { ...data, createdAt: new Date().toISOString() };
+      memoryScores.unshift(created);
+      return res.status(201).json({ success: true, score: created });
+    }
     const created = await LevelScore.create(data);
     res.status(201).json({ success: true, score: created });
   } catch (err) {
@@ -28,6 +36,10 @@ export async function submitScore(req, res, next) {
 
 export async function getScores(req, res, next) {
   try {
+    if (!isDatabaseConnected()) {
+      const scores = memoryScores.filter((s) => s.playerId === req.params.playerId).slice(0, 50);
+      return res.json({ scores });
+    }
     const scores = await LevelScore.find({ playerId: req.params.playerId })
       .sort({ createdAt: -1 })
       .limit(50);
