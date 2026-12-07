@@ -12,20 +12,122 @@ export class UIManager {
     this.resultData = null;
   }
 
+  renderLoadingScreen(onComplete) {
+    const stages = [
+      { at: 0, text: 'Igniting Quantum Core...' },
+      { at: 24, text: 'Calibrating Bioluminescent Canals...' },
+      { at: 52, text: 'Synchronizing Phase Splitters...' },
+      { at: 78, text: 'Charging Interference Harmonics...' },
+      { at: 96, text: 'Resonance Lock Ready!' }
+    ];
+
+    this.root.innerHTML = `
+      <div class="screen loading-screen" id="loading-screen">
+        <div class="panel loading-panel">
+          <div class="glow-badge">G0890 • Quantum Aqueduct Engine</div>
+          <div class="hydra-emblem">
+            <div class="hydra-ring outer"></div>
+            <div class="hydra-ring mid"></div>
+            <div class="hydra-ring inner"></div>
+            <div class="hydra-core"></div>
+          </div>
+          <div class="title-logo">HYDRA INTERFEROMETER</div>
+          <p class="subtitle">Luminous Wave-Cancellation Puzzle</p>
+
+          <div class="loading-wave-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="loading-progress-meta">
+            <span class="loading-status" id="loading-status">${stages[0].text}</span>
+            <span class="loading-percent" id="loading-percent">0%</span>
+          </div>
+          <div class="loading-track">
+            <div class="loading-fill" id="loading-fill"></div>
+          </div>
+
+          <div class="loading-color-chips" aria-hidden="true">
+            <span class="color-orb" style="background:#00f5ff;box-shadow:0 0 12px #00f5ff;"></span>
+            <span class="color-orb" style="background:#b266ff;box-shadow:0 0 12px #b266ff;"></span>
+            <span class="color-orb" style="background:#ff2e93;box-shadow:0 0 12px #ff2e93;"></span>
+            <span class="color-orb" style="background:#ffbe0b;box-shadow:0 0 12px #ffbe0b;"></span>
+            <span class="color-orb" style="background:#00ffaa;box-shadow:0 0 12px #00ffaa;"></span>
+          </div>
+
+          <button class="btn btn-secondary" id="btn-skip-load" style="width:100%;font-size:0.85rem;padding:10px 14px;">
+            Enter Confluence Now ▸
+          </button>
+        </div>
+      </div>
+    `;
+
+    const fillEl = this.root.querySelector('#loading-fill');
+    const percentEl = this.root.querySelector('#loading-percent');
+    const statusEl = this.root.querySelector('#loading-status');
+    const screenEl = this.root.querySelector('#loading-screen');
+    const skipBtn = this.root.querySelector('#btn-skip-load');
+
+    let finished = false;
+    let rafId = null;
+    const durationMs = 2400;
+    const startTime = performance.now();
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      screenEl.classList.add('fade-out');
+      setTimeout(() => {
+        onComplete?.();
+      }, 360);
+    };
+
+    skipBtn.onclick = finish;
+
+    const tick = (now) => {
+      if (finished) return;
+      const elapsed = now - startTime;
+      const raw = Math.min(1, elapsed / durationMs);
+      // Smooth ease-out cubic progress curve
+      const eased = 1 - Math.pow(1 - raw, 2.2);
+      const pct = Math.min(100, Math.round(eased * 100));
+
+      fillEl.style.width = `${pct}%`;
+      percentEl.textContent = `${pct}%`;
+
+      let stageText = stages[0].text;
+      for (const s of stages) {
+        if (pct >= s.at) stageText = s.text;
+      }
+      statusEl.textContent = stageText;
+
+      if (raw >= 1) {
+        skipBtn.textContent = 'Entering Confluence...';
+        skipBtn.classList.add('btn-aqua');
+        setTimeout(finish, 420);
+      } else {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+  }
+
   renderMainMenu() {
     const progress = this.saveManager.loadLocal();
     const diff = this.engine.state.difficulty;
     this.root.innerHTML = `
       <div class="screen">
         <div class="panel">
+          <div class="glow-badge">G0890 • Wave Interference</div>
           <div class="title-logo">HYDRA INTERFEROMETER</div>
-          <p class="subtitle">G0890 • Braided Delta Wave-Cancellation Puzzle</p>
+          <p class="subtitle">Braided Delta Wave-Cancellation Puzzle</p>
           <div class="btn-stack">
-            <button class="btn" id="btn-start">Start Game (Level ${progress.lastPlayedLevel || 1})</button>
-            <button class="btn btn-secondary" id="btn-levels">Level Selection (5 Levels)</button>
-            <button class="btn btn-secondary" id="btn-tutorial">How to Play / Tutorial</button>
-            <button class="btn btn-secondary" id="btn-diff">Difficulty: ${GameConfig.DIFFICULTIES[diff].label}</button>
-            <button class="btn btn-secondary" id="btn-mute">${this.engine.systems.audio?.muted ? 'Unmute Audio' : 'Mute Audio'}</button>
+            <button class="btn btn-aqua" id="btn-start">▶ Start Game (Level ${progress.lastPlayedLevel || 1})</button>
+            <button class="btn" id="btn-levels">✦ Level Selection (5 Aqueducts)</button>
+            <button class="btn btn-secondary" id="btn-tutorial">◈ How to Play / Tutorial</button>
+            <button class="btn btn-secondary" id="btn-diff">⚡ Difficulty: ${GameConfig.DIFFICULTIES[diff].label}</button>
+            <button class="btn btn-secondary" id="btn-mute">${this.engine.systems.audio?.muted ? '🔇 Unmute Audio' : '🔊 Mute Audio'}</button>
           </div>
         </div>
       </div>
@@ -134,6 +236,7 @@ export class UIManager {
     this.root.querySelector('#btn-p-restart').onclick = () => this.onRestart?.();
     this.root.querySelector('#btn-p-menu').onclick = () => {
       this.engine.state.setState(STATES.MAIN_MENU);
+      this.onReturnToMenu?.();
       this.renderMainMenu();
     };
   }
@@ -143,15 +246,17 @@ export class UIManager {
     this.root.innerHTML = `
       <div class="screen">
         <div class="panel">
+          <div class="glow-badge">${isFinal ? 'All Aqueducts Harmonized' : 'Target Zone Cancelled'}</div>
           <div class="title-logo" style="font-size:1.45rem;">${isFinal ? 'GRAND VICTORY!' : 'CONFLUENCE RESTORED'}</div>
-          <p class="subtitle">${levelData.title} • ${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}</p>
-          <p style="font-size:0.85rem;margin-bottom:10px;">
-            Score: <strong>${result.score}</strong> | Accuracy: <strong>${result.accuracy}%</strong> | Moves Left: <strong>${result.remainingMoves}</strong>
+          <p class="subtitle" style="margin-bottom:8px;">${levelData.title}</p>
+          <div class="star-glow" style="font-size:1.75rem;margin-bottom:10px;">${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}</div>
+          <p style="font-size:0.86rem;margin-bottom:10px;">
+            Score: <strong style="color:#00f5ff;">${result.score}</strong> | Accuracy: <strong style="color:#00ffaa;">${result.accuracy}%</strong> | Moves Left: <strong style="color:#ffe14d;">${result.remainingMoves}</strong>
           </p>
-          <p style="font-size:0.78rem;color:#2ef2b8;margin-bottom:16px;">${levelData.concept}</p>
+          <p style="font-size:0.78rem;color:#00ffaa;margin-bottom:16px;text-shadow:0 0 10px rgba(0,255,170,0.4);">${levelData.concept}</p>
           <div class="btn-stack">
-            ${!isFinal ? `<button class="btn" id="btn-next">Next Level (L${levelData.id + 1})</button>` : ''}
-            <button class="btn btn-secondary" id="btn-replay">Replay Level</button>
+            ${!isFinal ? `<button class="btn btn-aqua" id="btn-next">Next Level (L${levelData.id + 1}) ▸</button>` : ''}
+            <button class="btn btn-secondary" id="btn-replay">↻ Replay Level</button>
             <button class="btn btn-secondary" id="btn-lc-menu">Main Menu</button>
           </div>
         </div>
@@ -162,6 +267,7 @@ export class UIManager {
     this.root.querySelector('#btn-replay').onclick = () => this.onStartLevel?.(levelData.id);
     this.root.querySelector('#btn-lc-menu').onclick = () => {
       this.engine.state.setState(STATES.MAIN_MENU);
+      this.onReturnToMenu?.();
       this.renderMainMenu();
     };
   }
@@ -170,11 +276,12 @@ export class UIManager {
     this.root.innerHTML = `
       <div class="screen">
         <div class="panel">
-          <div class="title-logo" style="font-size:1.5rem;background:linear-gradient(90deg,#ff3b5c,#ffb84d);-webkit-background-clip:text;">AQUEDUCT OVERFLOW</div>
+          <div class="glow-badge" style="color:#ff3366;border-color:rgba(255,51,102,0.6);background:rgba(255,51,102,0.12);box-shadow:0 0 14px rgba(255,51,102,0.35);">Resonance Overload</div>
+          <div class="title-logo" style="font-size:1.5rem;background:linear-gradient(90deg,#ff3366,#ffbe0b,#ff2e93);-webkit-background-clip:text;filter:drop-shadow(0 0 14px rgba(255,51,102,0.6));">AQUEDUCT OVERFLOW</div>
           <p class="subtitle">${info.reason}</p>
-          <p style="font-size:0.85rem;margin-bottom:16px;">Targets Cancelled: ${info.targetsCompleted}/${info.totalTargets}</p>
+          <p style="font-size:0.85rem;margin-bottom:16px;">Targets Cancelled: <strong style="color:#ffbe0b;">${info.targetsCompleted}/${info.totalTargets}</strong></p>
           <div class="btn-stack">
-            <button class="btn" id="btn-go-retry">Retry Level</button>
+            <button class="btn" id="btn-go-retry">↻ Retry Level</button>
             <button class="btn btn-secondary" id="btn-go-menu">Main Menu</button>
           </div>
         </div>
@@ -183,6 +290,7 @@ export class UIManager {
     this.root.querySelector('#btn-go-retry').onclick = () => this.onStartLevel?.(levelId);
     this.root.querySelector('#btn-go-menu').onclick = () => {
       this.engine.state.setState(STATES.MAIN_MENU);
+      this.onReturnToMenu?.();
       this.renderMainMenu();
     };
   }
