@@ -42,6 +42,8 @@ export class LevelScene {
     this.collision = new CollisionSystem(this.network, this.splitters);
 
     this.elapsedTime = 0;
+    this.guideTime = 0;
+    this.showGuide = levelData.id === 1;
     this.cancelledTargets = new Set();
     this.lastAccuracy = 0;
     this.draggingSplitter = null;
@@ -198,6 +200,11 @@ export class LevelScene {
     }
   }
 
+  toggleGuide() {
+    this.showGuide = !this.showGuide;
+    this.emitHud();
+  }
+
   emitHud() {
     const targets = this.network.getTargetNodes();
     this.callbacks.onHudUpdate?.({
@@ -211,13 +218,15 @@ export class LevelScene {
       totalTargets: targets.length,
       accuracy: this.lastAccuracy,
       isLow: this.moveBudget.isLow(),
-      isFinal: this.moveBudget.isFinal()
+      isFinal: this.moveBudget.isFinal(),
+      showGuide: this.showGuide
     });
   }
 
   update(dt) {
     if (!this.engine.state.isPlaying()) return;
     this.elapsedTime += dt;
+    this.guideTime += dt;
     this.engine.systems.animation?.update(dt, this.levelData.id);
     this.engine.systems.particles?.update(dt);
     this.network.update(dt);
@@ -236,6 +245,130 @@ export class LevelScene {
     for (const sp of this.splitters) {
       sp.render(ctx);
     }
+    if (this.showGuide) {
+      this._renderGuideArrows(ctx);
+    }
     this.engine.systems.particles?.render(ctx);
+  }
+
+  _renderGuideArrows(ctx) {
+    if (!this.selectedSplitter) return;
+    const sp = this.selectedSplitter;
+    const allCancelled = this.network.getTargetNodes().every((t) => t.cancelled);
+    if (allCancelled) return;
+
+    ctx.save();
+    const pulse = 0.72 + 0.28 * Math.sin(this.guideTime * 4.5);
+
+    // On Level 1, highlight the exact tutorial destination slot with a direct arrow
+    if (this.levelData.id === 1 && sp.nodeId !== 'slot2') {
+      const dest = this.network.getNode('slot2');
+      if (dest) {
+        this._drawGlowArrow(ctx, sp.x, sp.y, dest.x, dest.y, '#ffe14d', 3.2, pulse);
+        this._drawGuideBadge(ctx, (sp.x + dest.x) / 2, (sp.y + dest.y) / 2 - 22, 'Drag crystal or press ← / ↓', '#ffe14d');
+      }
+    } else {
+      // On any level with Guide active, draw directional arrows to reachable adjacent slots
+      const dirs = [
+        { dx: -1, dy: 0, label: '←' },
+        { dx: 1, dy: 0, label: '→' },
+        { dx: 0, dy: -1, label: '↑' },
+        { dx: 0, dy: 1, label: '↓' }
+      ];
+      const shown = new Set();
+      for (const d of dirs) {
+        const slot = this.collision.findAdjacentSlotInDirection(sp.nodeId, d.dx, d.dy, sp.id);
+        if (slot && !shown.has(slot.id)) {
+          shown.add(slot.id);
+          this._drawGlowArrow(ctx, sp.x, sp.y, slot.x, slot.y, '#00ffaa', 2.2, pulse * 0.85);
+          this._drawGuideBadge(
+            ctx,
+            sp.x + (slot.x - sp.x) * 0.5,
+            sp.y + (slot.y - sp.y) * 0.5 - 12,
+            d.label,
+            '#00ffaa'
+          );
+        }
+      }
+    }
+
+    // Point a pulsing caution arrow toward uncancelled target zones
+    for (const t of this.network.getTargetNodes()) {
+      if (t.cancelled) continue;
+      const offsetY = Math.sin(this.guideTime * 5) * 4;
+      this._drawGlowArrow(ctx, t.x, t.y + 52 + offsetY, t.x, t.y + 28, '#ff2e93', 2.4, pulse);
+      this._drawGuideBadge(ctx, t.x, t.y + 66, 'CANCEL WAVE', '#ff2e93');
+    }
+
+    ctx.restore();
+  }
+
+  _drawGlowArrow(ctx, x1, y1, x2, y2, color, width = 2.6, alpha = 0.9) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 12) return;
+    const ux = dx / len;
+    const uy = dy / len;
+    const startX = x1 + ux * 20;
+    const startY = y1 + uy * 20;
+    const endX = x2 - ux * 20;
+    const endY = y2 - uy * 20;
+    if (Math.hypot(endX - startX, endY - startY) < 8) return;
+
+    const angle = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = width;
+
+    ctx.setLineDash([7, 5]);
+    ctx.lineDashOffset = -this.guideTime * 36;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arrowhead
+    const headLen = 10;
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawGuideBadge(ctx, x, y, text, color) {
+    ctx.save();
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    const padX = 8;
+    const w = ctx.measureText(text).width + padX * 2;
+    const h = 20;
+    ctx.fillStyle = 'rgba(3, 10, 26, 0.85)';
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+    } else {
+      ctx.rect(x - w / 2, y - h / 2, w, h);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
   }
 }
