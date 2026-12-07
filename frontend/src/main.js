@@ -89,6 +89,11 @@ function startLevel(levelId) {
 ui.onStartLevel = (id) => startLevel(id);
 ui.onRestart = () => startLevel(engine.state.currentLevelId);
 ui.onReturnToMenu = () => engine.setScene(menuScene);
+ui.onGuideToggle = () => {
+  if (engine.activeScene && typeof engine.activeScene.toggleGuide === 'function') {
+    engine.activeScene.toggleGuide();
+  }
+};
 ui.onPauseToggle = () => {
   if (engine.state.isPlaying()) {
     engine.state.setState(STATES.PAUSED);
