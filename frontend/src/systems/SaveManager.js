@@ -15,13 +15,7 @@ export class SaveManager {
   }
 
   loadLocal() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignore storage errors
-    }
-    return {
+    const defaults = {
       playerId: this.getPlayerId(),
       unlockedLevels: [1],
       completedLevels: [],
@@ -29,6 +23,24 @@ export class SaveManager {
       lastPlayedLevel: 1,
       totalScore: 0
     };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...defaults,
+            ...parsed,
+            unlockedLevels: Array.isArray(parsed.unlockedLevels) ? parsed.unlockedLevels : defaults.unlockedLevels,
+            completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : defaults.completedLevels,
+            bestScores: parsed.bestScores && typeof parsed.bestScores === 'object' ? parsed.bestScores : {}
+          };
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return defaults;
   }
 
   saveLocal(data) {
