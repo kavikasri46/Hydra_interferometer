@@ -7,6 +7,7 @@ import { LevelManager } from './systems/LevelManager.js';
 import { ScoreManager } from './systems/ScoreManager.js';
 import { SaveManager } from './systems/SaveManager.js';
 import { LevelScene } from './scenes/LevelScene.js';
+import { MenuScene } from './scenes/MenuScene.js';
 import { UIManager } from './ui/UIManager.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -18,8 +19,12 @@ const animation = new AnimationManager(particles);
 const audio = new AudioManager();
 const levelManager = new LevelManager();
 const scoreManager = new ScoreManager();
-const apiUrl = import.meta.env.VITE_API_URL || '';
+const apiUrl =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
+  (typeof window !== 'undefined' && window.__HYDRA_API_URL__) ||
+  '';
 const saveManager = new SaveManager(apiUrl);
+const menuScene = new MenuScene();
 
 engine.systems = { particles, animation, audio };
 
@@ -83,6 +88,7 @@ function startLevel(levelId) {
 
 ui.onStartLevel = (id) => startLevel(id);
 ui.onRestart = () => startLevel(engine.state.currentLevelId);
+ui.onReturnToMenu = () => engine.setScene(menuScene);
 ui.onPauseToggle = () => {
   if (engine.state.isPlaying()) {
     engine.state.setState(STATES.PAUSED);
@@ -93,5 +99,10 @@ ui.onPauseToggle = () => {
   }
 };
 
+engine.setScene(menuScene);
 engine.start();
-ui.renderMainMenu();
+engine.state.setState(STATES.BOOT);
+ui.renderLoadingScreen(() => {
+  engine.state.setState(STATES.MAIN_MENU);
+  ui.renderMainMenu();
+});
