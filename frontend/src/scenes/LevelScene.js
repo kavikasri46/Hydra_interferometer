@@ -59,6 +59,7 @@ export class LevelScene {
   }
 
   enter() {
+    this.engine.systems.particles?.clear();
     this.emitHud();
   }
 
@@ -119,6 +120,11 @@ export class LevelScene {
     if (this.moveBudget.isExhausted()) return;
     splitter.moveTo(slot);
     this.moveBudget.consumeMove();
+    this.engine.systems.particles?.spawnRing(slot.x, slot.y, {
+      color: GameConfig.COLORS.INTERFEROMETER_VIOLET,
+      maxRadius: 46,
+      life: 0.45
+    });
     this.engine.systems.audio?.playSplitterMove();
 
     const gateChanged = this.floodgates.onMoveMade(this.moveBudget.consumed);
@@ -165,6 +171,9 @@ export class LevelScene {
     const targets = this.network.getTargetNodes();
     const allCancelled = targets.length > 0 && targets.every((t) => t.cancelled);
     if (allCancelled) {
+      for (const t of targets) {
+        this.engine.systems.particles?.celebrationBurst(t.x, t.y);
+      }
       this.engine.systems.audio?.playLevelComplete();
       this.engine.state.setState(STATES.LEVEL_COMPLETE);
       this.callbacks.onLevelComplete?.({
