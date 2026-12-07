@@ -110,7 +110,7 @@ export const LEVELS = [
     nodes: [
       { id: 's1', type: 'source', x: 80, y: 150, amplitude: 1.0, phase: 0 },
       { id: 's2', type: 'source', x: 200, y: 150, amplitude: 1.0, phase: 0 },
-      { id: 's3', type: 'source', x: 340, y: 150, amplitude: 1.0, phase: 0 },
+      { id: 's3', type: 'source', x: 340, y: 150, amplitude: 1.0, phase: Math.PI },
       { id: 's4', type: 'source', x: 460, y: 150, amplitude: 1.0, phase: 0 },
       { id: 'slot1', type: 'slot', x: 80, y: 360 },
       { id: 'slot2', type: 'slot', x: 160, y: 420 },
@@ -155,8 +155,8 @@ export const LEVELS = [
     nodes: [
       { id: 's1', type: 'source', x: 70, y: 140, amplitude: 1.0, phase: 0 },
       { id: 's2', type: 'source', x: 170, y: 140, amplitude: 1.0, phase: 0 },
-      { id: 's3', type: 'source', x: 270, y: 140, amplitude: 1.0, phase: 0 },
-      { id: 's4', type: 'source', x: 370, y: 140, amplitude: 1.0, phase: 0 },
+      { id: 's3', type: 'source', x: 270, y: 140, amplitude: 1.0, phase: Math.PI },
+      { id: 's4', type: 'source', x: 370, y: 140, amplitude: 1.0, phase: Math.PI },
       { id: 's5', type: 'source', x: 470, y: 140, amplitude: 1.0, phase: 0 },
       { id: 'slot1', type: 'slot', x: 70, y: 360 },
       { id: 'slot2', type: 'slot', x: 170, y: 360 },
