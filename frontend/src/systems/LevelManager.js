@@ -58,6 +58,47 @@ export const LEVELS = [
       { id: 'sp2', nodeId: 'slot4', phaseShift: Math.PI, amplitudeFactor: 1.0 }
     ],
     floodgates: []
+  },
+  {
+    id: 3,
+    title: 'The Broken Delta',
+    difficultyLabel: 'Medium',
+    description: 'Restore phase alignment across three damaged delta channels.',
+    concept: 'Phase Matching: Waves with arbitrary initial phases require matching complementary phase shifts to achieve destructive interference.',
+    baseMoves: 8,
+    nodes: [
+      { id: 's1', type: 'source', x: 90, y: 150, amplitude: 1.0, phase: Math.PI / 2 },
+      { id: 's2', type: 'source', x: 190, y: 150, amplitude: 1.0, phase: 0 },
+      { id: 's3', type: 'source', x: 270, y: 150, amplitude: 1.0, phase: 0 },
+      { id: 's4', type: 'source', x: 350, y: 150, amplitude: 1.0, phase: 0 },
+      { id: 's5', type: 'source', x: 450, y: 150, amplitude: 1.0, phase: Math.PI },
+      { id: 'slot1', type: 'slot', x: 90, y: 360 },
+      { id: 'slot2', type: 'slot', x: 190, y: 420 },
+      { id: 'slot3', type: 'slot', x: 270, y: 360 },
+      { id: 'slot4', type: 'slot', x: 350, y: 420 },
+      { id: 'slot5', type: 'slot', x: 450, y: 360 },
+      { id: 'slot6', type: 'slot', x: 140, y: 520 },
+      { id: 't1', type: 'target', x: 140, y: 740 },
+      { id: 't2', type: 'target', x: 270, y: 740 },
+      { id: 't3', type: 'target', x: 400, y: 740 }
+    ],
+    edges: [
+      { from: 's1', to: 'slot1' },
+      { from: 'slot1', to: 't1' },
+      { from: 's2', to: 't1' },
+      { from: 's2', to: 'slot3' },
+      { from: 'slot3', to: 't2' },
+      { from: 's3', to: 't2' },
+      { from: 's4', to: 'slot4' },
+      { from: 'slot4', to: 't3' },
+      { from: 's5', to: 't3' }
+    ],
+    splitters: [
+      { id: 'sp1', nodeId: 'slot6', phaseShift: Math.PI / 2, amplitudeFactor: 1.0 },
+      { id: 'sp2', nodeId: 'slot2', phaseShift: Math.PI, amplitudeFactor: 1.0 },
+      { id: 'sp3', nodeId: 'slot5', phaseShift: 0, amplitudeFactor: 1.0 }
+    ],
+    floodgates: []
   }
 ];
 
